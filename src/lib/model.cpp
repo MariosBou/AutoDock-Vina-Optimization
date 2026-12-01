@@ -765,6 +765,18 @@ fl model::gyration_radius(sz ligand_number) const {
 	return (counter > 0) ? std::sqrt(acc/counter) : 0;
 }
 
+static void set_table_indices(interacting_pairs& pairs, const precalculate_byatom& p) {
+	VINA_FOR_IN(i, pairs)
+		pairs[i].table_index = p.index_permissive(pairs[i].a, pairs[i].b);
+}
+
+void model::set_pair_table_indices(const precalculate_byatom& p) {
+	VINA_FOR_IN(i, ligands)
+		set_table_indices(ligands[i].pairs, p);
+	set_table_indices(inter_pairs, p);
+	set_table_indices(other_pairs, p);
+	set_table_indices(glue_pairs, p);
+}
 
 fl eval_interacting_pairs(const precalculate_byatom& p, fl v, const interacting_pairs& pairs, const vecv& coords, const bool with_max_cutoff) { // clean up
 	fl e = 0;
@@ -799,7 +811,7 @@ fl eval_interacting_pairs_deriv(const precalculate_byatom& p, fl v, const intera
 		vec r = coords[ip.b] - coords[ip.a]; // a -> b
 		fl r2 = sqr(r);
 		if(r2 < cutoff_sqr) {
-			pr tmp = p.eval_deriv(ip.a, ip.b, r2);
+			pr tmp = p.eval_deriv_table(ip.table_index, r2);
 			vec force; force = tmp.second * r;
 			curl(tmp.first, force, v);
 			e += tmp.first;

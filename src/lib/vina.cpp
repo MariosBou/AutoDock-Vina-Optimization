@@ -114,6 +114,7 @@ void Vina::set_ligand_from_string(const std::string& ligand_string) {
 
 	// Because we precalculate ligand atoms interactions
 	precalculate_byatom precalculated_byatom(*m_scoring_function, m_model);
+	m_model.set_pair_table_indices(precalculated_byatom);
 
 	// Check that all atom types are in the grid (if initialized)
 	if (m_map_initialized) {
@@ -159,6 +160,7 @@ void Vina::set_ligand_from_string(const std::vector<std::string>& ligand_string)
 
 	// Because we precalculate ligand atoms interactions
 	precalculate_byatom precalculated_byatom(*m_scoring_function, m_model);
+	m_model.set_pair_table_indices(precalculated_byatom);
 
 	// Check that all atom types are in the grid (if initialized)
 	if (m_map_initialized) {
