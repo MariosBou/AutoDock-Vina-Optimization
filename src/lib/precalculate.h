@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): added eval_deriv_table().
+
 #ifndef VINA_PRECALCULATE_H
 #define VINA_PRECALCULATE_H
 
@@ -220,14 +222,6 @@ public:
             m_type[i] = t;
         }
         triangular_matrix<precalculate_element> data(types.size(), precalculate_element(m_n, m_factor));
-        
-        // Atom types are fixed, so find the table of every atom pair once, here,
-        // instead of on every energy evaluation.
-        m_num_atoms = n_atoms;
-        m_pair_index.resize(n_atoms * n_atoms);
-        VINA_FOR(i, n_atoms)
-            VINA_FOR(j, n_atoms)
-                m_pair_index[i * n_atoms + j] = data.index_permissive(m_type[i], m_type[j]);
 
         VINA_CHECK(m_factor > epsilon_fl);
         VINA_CHECK(sz(m_max_cutoff_sqr * m_factor) + 1 < m_n); // cutoff_sqr * factor is the largest float we may end up converting into sz, then 1 can be added to the result
@@ -260,7 +254,12 @@ public:
         assert(r2 <= m_max_cutoff_sqr);
         return m_data(index_permissive(i, j)).eval_deriv(r2);
     };
-    sz index_permissive(sz i, sz j) const { return m_pair_index[i * m_num_atoms + j]; }
+    // Same as eval_deriv(i, j, r2), with the table index already known
+    pr eval_deriv_table(sz table_index, fl r2) const{
+        assert(r2 <= m_max_cutoff_sqr);
+        return m_data(table_index).eval_deriv(r2);
+    };
+    sz index_permissive(sz i, sz j) const { return m_data.index_permissive(m_type[i], m_type[j]); }
     fl cutoff_sqr() const { return m_cutoff_sqr; }
     fl max_cutoff_sqr() const { return m_max_cutoff_sqr; }
     sz get_factor() const { return m_factor; }
@@ -284,8 +283,6 @@ private:
     fl m_factor;
 
     szv m_type; // atom index -> index of its distinct type in m_data
-    sz m_num_atoms;
-    std::vector<unsigned> m_pair_index; // [i * m_num_atoms + j] -> index in m_data
     triangular_matrix<precalculate_element> m_data;
 };
 

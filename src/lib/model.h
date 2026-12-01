@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): interacting_pair stores the potential table index.
+
 #ifndef VINA_MODEL_H
 #define VINA_MODEL_H
 
@@ -33,10 +35,10 @@
 
 
 struct interacting_pair {
-	sz type_pair_index;
+	sz table_index; 
 	sz a;
 	sz b;
-	interacting_pair(sz type_pair_index_, sz a_, sz b_) : type_pair_index(type_pair_index_), a(a_), b(b_) {}
+	interacting_pair(sz table_index_, sz a_, sz b_) : table_index(table_index_), a(a_), b(b_) {}
 };
 
 typedef std::vector<interacting_pair> interacting_pairs;
@@ -149,6 +151,7 @@ public:
 	fl evali     (const precalculate_byatom& p,                  const vec& v           ) const;
 	fl eval_inter(const precalculate_byatom& p,                  const vec& v           ) const;
 	fl eval_deriv(const precalculate_byatom& p, const igrid& ig, const vec& v, change& g);
+	void set_pair_table_indices(const precalculate_byatom& p);
 	fl eval_intramolecular(const precalculate_byatom& p, const igrid& ig, const vec& v);
 
 	fl rmsd_lower_bound(const model& m) const; // uses coords

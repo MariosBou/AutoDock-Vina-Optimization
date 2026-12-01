@@ -1,21 +1,55 @@
-# AutoDock Vina optimization
+# AutoDock Vina: precomputing the potential table index
 
-A course project that profiles [AutoDock Vina](https://github.com/ccsb-scripps/AutoDock-Vina), identifies a performance bottleneck and optimizes it, while keeping the docking scores unchanged.
+A course project that profiles [AutoDock Vina](https://github.com/ccsb-scripps/AutoDock-Vina), identifies avoidable work in its largest hotspot and removes it, while keeping the docking output unchanged.
 
-This is not the official AutoDock Vina repository. It is based on upstream commit `bb64e5e` (`v1.2.7-29-gbb64e5e`).
+This is **not** the official AutoDock Vina repository. It is based on upstream commit `bb64e5e` (`v1.2.7-29-gbb64e5e`).
 
-## Branches
+## The problem
 
-| Branch | Contents |
-| --- | --- |
-| `main` | Baseline: upstream source code, plus this README and the `.gitignore` |
-| `optimization` | The modified source code |
+In the profile of a docking run, `eval_interacting_pairs_deriv` takes 53% of the CPU cycles. For every pair of atoms within the cutoff, it looks up a table of precomputed potentials, and each lookup computes the position of that table again from the two atom types:
 
-To see the source changes:
+```cpp
+sz index_permissive(sz i, sz j) const {
+    return m_data.index_permissive(m_type[i], m_type[j]);
+}   // (a < b) ? a + b*(b+1)/2 : b + a*(a+1)/2
+```
+
+This costs three memory loads, a data-dependent branch and some integer arithmetic. The result never changes for a given pair of atoms.
+
+## Two versions
+
+| Version | Commit | Idea |
+| --- | --- | --- |
+| Baseline | `bfdc70e` | Upstream source code |
+| Version 1 | `0998264` | Precompute an atom-by-atom matrix of table indices |
+| Version 2 (final) | `fb855fe` | Store the table index inside each interacting pair |
+
+Version 2 is the code on the `main` branch. To see its source changes:
 
 ```bash
-git diff main optimization -- src build
+git diff bfdc70e main -- src
 ```
+
+## Results
+
+Docking with seed 125 and exhaustiveness 32 on an AMD Ryzen AI 9 365 (Ubuntu 22.04 on WSL2, g++ 11.4.0, Boost 1.74). Values are means of `perf stat` user-space counts: five runs per version for instructions, branches and cycles, and three for the L1 data cache. Changes are relative to the baseline.
+
+| Metric | Version 1 | Version 2 |
+| --- | ---: | ---: |
+| Instructions | -2.4% | **-3.7%** |
+| Branches | -8.1% | -8.1% |
+| Branch misses | +14.6% | +8.1% |
+| L1d loads | +1.5% | **-1.4%** |
+| L1d load misses | +8.5% | -0.9% |
+| Cycles | +0.4% | **-1.9%** |
+
+- **Output:** in all 24 benchmark runs, the output file was byte-for-byte identical to the baseline output (best affinity -0.4175 kcal/mol).
+- **Version 1** executed fewer instructions but did not save cycles. Its lookup still needed three loads, and L1 misses increased, probably because of the additional matrix.
+- **Version 2** used fewer cycles than the baseline in each of the five rounds (0.6% to 3.8% less).
+- **No reliable wall-time improvement was demonstrated.** The clock frequency varied between runs, and the two groups of runs disagree on the sign of the time difference.
+- **Open question:** branch misses increased in both versions although fewer branches were executed. The cause was not identified.
+
+The raw `perf stat` outputs are in [benchmarks/results](benchmarks/results). In their file names, `optimized` is Version 1 and `optimized2` is Version 2.
 
 ## Build (Linux)
 
@@ -25,30 +59,43 @@ Install the dependencies (Ubuntu):
 sudo apt install -y g++ make libboost-system-dev libboost-thread-dev libboost-serialization-dev libboost-filesystem-dev libboost-program-options-dev
 ```
 
-Compile:
+Build the three versions, starting from the repository folder with no uncommitted changes. The executables are placed in `../bin`:
 
 ```bash
-cd build/linux/release
-make -j
+mkdir -p ../bin
+for pair in baseline:bfdc70e v1:0998264 v2:fb855fe; do
+  git checkout -q ${pair#*:}
+  make -C build/linux/release clean
+  make -C build/linux/release -j
+  cp build/linux/release/vina ../bin/vina_${pair%:*}
+done
+git checkout -q main
 ```
 
-The executable is `build/linux/release/vina`. Run `make clean` before rebuilding after switching branches.
+## Run and benchmark
 
-## Run
-
-The input files are not included in this repository. From the folder that contains them:
+The input files are not included in this repository. A single docking run, from the folder that contains them:
 
 ```bash
-vina --receptor receptor.pdbqt --ligand 1iep_ligand.pdbqt --config receptor.box.txt --seed 125 --exhaustiveness 32
+vina --receptor receptor.pdbqt --ligand 1iep_ligand.pdbqt --config receptor.box.txt --seed 125 --exhaustiveness 32 --out out.pdbqt
 ```
 
-## Results
+The benchmark needs `perf` (package `linux-tools-generic`) and Python 3. It takes the input folder, a new folder for the results and the executables, with the baseline first. From the repository folder:
 
-Work in progress.
+```bash
+bash benchmarks/benchmark.sh <input_folder> <results_folder> ../bin/vina_baseline ../bin/vina_v1 ../bin/vina_v2
+python3 benchmarks/summarize.py <results_folder>
+```
+
+It checks every output against a reference produced by the first executable. With three versions it takes about 30 minutes; keep the machine plugged in and idle. To summarize the published measurements:
+
+```bash
+python3 benchmarks/summarize.py benchmarks/results
+```
 
 ## License
 
-AutoDock Vina is distributed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)). The original project's README follows.
+AutoDock Vina is distributed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)). Modified source files carry a notice at the top. The original project's README follows.
 
 ---
 
