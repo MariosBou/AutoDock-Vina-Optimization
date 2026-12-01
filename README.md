@@ -1,3 +1,57 @@
+# AutoDock Vina optimization
+
+A course project that profiles [AutoDock Vina](https://github.com/ccsb-scripps/AutoDock-Vina), identifies a performance bottleneck and optimizes it, while keeping the docking scores unchanged.
+
+This is not the official AutoDock Vina repository. It is based on upstream commit `bb64e5e` (`v1.2.7-29-gbb64e5e`).
+
+## Branches
+
+| Branch | Contents |
+| --- | --- |
+| `main` | Baseline: upstream source code, plus this README and the `.gitignore` |
+| `optimization` | The modified source code |
+
+To see the source changes:
+
+```bash
+git diff main optimization -- src build
+```
+
+## Build (Linux)
+
+Install the dependencies (Ubuntu):
+
+```bash
+sudo apt install -y g++ make libboost-system-dev libboost-thread-dev libboost-serialization-dev libboost-filesystem-dev libboost-program-options-dev
+```
+
+Compile:
+
+```bash
+cd build/linux/release
+make -j
+```
+
+The executable is `build/linux/release/vina`. Run `make clean` before rebuilding after switching branches.
+
+## Run
+
+The input files are not included in this repository. From the folder that contains them:
+
+```bash
+vina --receptor receptor.pdbqt --ligand 1iep_ligand.pdbqt --config receptor.box.txt --seed 125 --exhaustiveness 32
+```
+
+## Results
+
+Work in progress.
+
+## License
+
+AutoDock Vina is distributed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)). The original project's README follows.
+
+---
+
 AutoDock Vina: Docking and virtual screening program
 ----------------------------------------------------
 

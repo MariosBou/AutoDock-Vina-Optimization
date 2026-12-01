@@ -4,3 +4,24 @@ build/python/vina/autodock_vina_wrap.cpp
 build/python/vina/vina_wrapper.py
 build/python/vina.egg-info/
 build/python/build/
+
+# Build outputs
+/build/linux/release/vina
+/build/linux/release/vina_split
+/build/linux/release/libstdc++.a
+/build/linux/release/linktest*
+
+# Profiling outputs
+perf.data*
+callgrind.out.*
+cachegrind.out.*
+gmon.out
+
+# Course material and docking inputs/outputs
+/input/
+/Challenge_AAPP_II.pdf
+/input.tar.gz
+*_out.pdbqt
+
+# Editor
+.vscode/
