@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): added eval_deriv_table().
+
 #ifndef VINA_PRECALCULATE_H
 #define VINA_PRECALCULATE_H
 

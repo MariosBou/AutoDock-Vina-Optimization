@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): set the pair table indices after precalculation.
+
 #include "vina.h"
 #include "scoring_function.h"
 #include "precalculate.h"

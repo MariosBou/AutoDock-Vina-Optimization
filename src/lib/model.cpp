@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): fill and use the table index stored in each interacting pair.
+
 #include <random>
 
 #include "model.h"

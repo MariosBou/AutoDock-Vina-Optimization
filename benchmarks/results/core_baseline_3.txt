@@ -1,0 +1,17 @@
+# started on Tue Dec  1 15:30:25 2026
+
+
+ Performance counter stats for '../bin/vina_baseline --receptor receptor.pdbqt --ligand 1iep_ligand.pdbqt --config receptor.box.txt --seed 125 --exhaustiveness 32 --out bench.pdbqt':
+
+         659989.19 msec task-clock:u              #   16.255 CPUs utilized          
+     1512543808842      cycles:u                  #    2.292 GHz                    
+     3845793917968      instructions:u            #    2.54  insn per cycle         
+      325615496155      branches:u                #  493.365 M/sec                  
+        3730740095      branch-misses:u           #    1.15% of all branches        
+
+      40.603339232 seconds time elapsed
+
+     659.852424000 seconds user
+       0.130002000 seconds sys
+
+

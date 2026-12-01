@@ -25,3 +25,8 @@ gmon.out
 
 # Editor
 .vscode/
+
+# Benchmark scripts
+__pycache__/
+bench.pdbqt
+reference.pdbqt

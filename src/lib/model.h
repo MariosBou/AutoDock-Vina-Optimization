@@ -20,6 +20,8 @@
 
 */
 
+// Modified from the original AutoDock Vina source (2026): interacting_pair stores the potential table index.
+
 #ifndef VINA_MODEL_H
 #define VINA_MODEL_H
 
